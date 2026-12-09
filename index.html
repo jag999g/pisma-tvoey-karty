@@ -4,6 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Письма твоей карты</title>
+<meta name="description" content="19 писем по Генным ключам — подарок, который открывается кодовым словом.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Письма твоей карты">
+<meta property="og:title" content="Письма твоей карты">
+<meta property="og:description" content="19 писем по Генным ключам — по одному за шаг. Подарок, который открывается кодовым словом.">
+<meta property="og:url" content="https://jag999g.github.io/pisma-tvoey-karty/">
+<meta property="og:image" content="https://jag999g.github.io/pisma-tvoey-karty/preview.jpg">
+<meta property="og:image:secure_url" content="https://jag999g.github.io/pisma-tvoey-karty/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jag999g.github.io/pisma-tvoey-karty/preview.jpg">
+<meta name="theme-color" content="#0a0d12">
 <style>
 :root {
   --bg: #0a0d12;
@@ -781,7 +796,90 @@ const LETTERS = {"5": {"id": 5, "title": "Конец времён", "shadow": "�
 const ROUTE = [5, 35, 47, 22, 58, 32, 59, 50, 4, 9, 18, 64, 29, 41, 60, 38, 54, 43, 1];
 const INTRO_HTML = "<p class=\"intro-lead\">Александра, с днём рождения!</p>\n<p>Перед тобой — 19 писем по Генным ключам твоей карты. Всего в этой системе 64 архетипа, но здесь собраны только те, что есть именно у тебя.</p>\n<p>Первые четыре письма — о главных точках карты: деле жизни, эволюции, сиянии и цели. За ними откроются остальные. В каждом ключе есть краткий обзор, подробный разбор спектра от Тени до Сиддхи, практические ориентиры и один вопрос для размышления.</p>\n<p><strong>Несколько деталей для удобства:</strong></p>\n<ul><li>Темп полностью твой. Ключу полезно дать день-два, чтобы текст успел отозваться в обычных делах и разговорах, но переходить дальше можно в любой момент.</li><li>В описании Тени выделены два полюса — подавленный и реактивный; часто один из них узнаётся в себе почти сразу.</li><li>Внизу каждого письма есть поле для заметок — они сохраняются локально в твоём браузере (для надёжности лучше открывать файл в Safari или Chrome, а не во встроенном предпросмотре мессенджера; в любой момент заметки можно скачать файлом).</li></ul>\n<p>Генные ключи интересны не как инструкция, а как хорошее зеркало: иногда они дают точное имя тому, что давно чувствовалось интуитивно, а иногда подсвечивают непривычный ракурс. Надеюсь, эти письма окажутся кстати.</p>\n<p class=\"intro-sign\">Над приложением и текстами работали Mercury и Neon.</p>";
 const PROFILE = "alexandra2";
-const GIFT_KEY = "Leo-2025";
+/* --- Ключ доступа: хранится только SHA-256-отпечаток, самого слова в файле нет --- */
+const GIFT_HASH = "ec4ce3dc0a1eaad0c89b42d8b20225a2b02c33cc8f4bd590deb4c64a9a5770cc";
+const GIFT_SALT = "pisma-tvoey-karty/v1:";
+const GIFT_ROUNDS = 60000;
+
+const _rotr = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+const _SHA_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+
+function sha256Bytes(bytes) {
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const len = bytes.length;
+  const bitLen = len * 8;
+  const padLen = (((len + 9 + 63) >> 6) << 6);
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes);
+  buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bitLen / 4294967296));
+  dv.setUint32(padLen - 4, bitLen >>> 0);
+  const w = new Uint32Array(64);
+  for (let off = 0; off < padLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = (_rotr(x, 7) ^ _rotr(x, 18) ^ (x >>> 3)) >>> 0;
+      const s1 = (_rotr(y, 17) ^ _rotr(y, 19) ^ (y >>> 10)) >>> 0;
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = (_rotr(e, 6) ^ _rotr(e, 11) ^ _rotr(e, 25)) >>> 0;
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const t1 = (h + S1 + ch + _SHA_K[i] + w[i]) >>> 0;
+      const S0 = (_rotr(a, 2) ^ _rotr(a, 13) ^ _rotr(a, 22)) >>> 0;
+      const mj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (S0 + mj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) odv.setUint32(i * 4, H[i]);
+  return out;
+}
+
+function utf8Bytes(str) {
+  if (window.TextEncoder) return new TextEncoder().encode(str);
+  const esc = unescape(encodeURIComponent(str));
+  const arr = new Uint8Array(esc.length);
+  for (let i = 0; i < esc.length; i++) arr[i] = esc.charCodeAt(i);
+  return arr;
+}
+
+function bytesToHex(b) {
+  let s = "";
+  for (let i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+  return s;
+}
+
+/* Отпечаток слова: 60 000 раундов SHA-256 — перебор становится медленным */
+function keyFingerprint(word) {
+  let d = sha256Bytes(utf8Bytes(GIFT_SALT + norm(word)));
+  for (let i = 1; i < GIFT_ROUNDS; i++) d = sha256Bytes(d);
+  return bytesToHex(d);
+}
+
+function verifyKey(word) {
+  const fp = keyFingerprint(word);
+  if (fp.length !== GIFT_HASH.length) return false;
+  let diff = 0;
+  for (let i = 0; i < fp.length; i++) diff |= fp.charCodeAt(i) ^ GIFT_HASH.charCodeAt(i);
+  return diff === 0;
+}
 
 const $ = id => document.getElementById(id);
 const LS_IDX = "gift_" + PROFILE + "_idx";
@@ -1226,15 +1324,27 @@ function hideLock(instant) {
     setTimeout(() => ov.remove(), 350);
   }
 }
+let _unlocking = false;
 function tryUnlock() {
+  if (_unlocking) return;
   const val = $("lockInput").value;
-  if (norm(val) === norm(GIFT_KEY)) {
-    lsSet(LS_UNLOCKED, "1");
-    hideLock(false);
-  } else {
-    $("lockErr").style.display = "block";
-    $("lockInput").focus();
-  }
+  const btn = $("lockBtn");
+  _unlocking = true;
+  btn.disabled = true;
+  btn.textContent = "Проверяю…";
+  setTimeout(() => {
+    const ok = verifyKey(val);
+    _unlocking = false;
+    btn.disabled = false;
+    btn.textContent = "Открыть";
+    if (ok) {
+      lsSet(LS_UNLOCKED, "1");
+      hideLock(false);
+    } else {
+      $("lockErr").style.display = "block";
+      $("lockInput").focus();
+    }
+  }, 30);
 }
 if (lsGet(LS_UNLOCKED, "0") === "1") {
   hideLock(true);
